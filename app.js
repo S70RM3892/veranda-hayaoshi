@@ -137,7 +137,18 @@ function showChoices() {
   box.innerHTML = opts.map((s, k) => state.mode === 'thumb'
     ? `<button class="choice" data-id="${s.id}"><img src="${thumb(s)}" alt="選択肢${k + 1}"><span class="num">${k + 1}</span></button>`
     : `<button class="choice" data-id="${s.id}"><span class="num">${k + 1}</span><span>${esc(s.title)}</span></button>`).join('');
-  box.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => answer(b.dataset.id)));
+  // 早押しボタンと同じ位置に選択肢が出るため、早押しのタップ(指を離した時のclick)が
+  // そのまま選択肢に入ってしまう。選択肢の上で新たに押し始めたタップだけを回答として受け付ける。
+  state.choicesShownAt = performance.now();
+  box.querySelectorAll('.choice').forEach((b) => {
+    b.addEventListener('pointerdown', () => {
+      if (performance.now() - state.choicesShownAt > 150) b.dataset.armed = '1';
+    });
+    b.addEventListener('click', (e) => {
+      if (b.dataset.armed !== '1') { e.preventDefault(); return; }
+      answer(b.dataset.id);
+    });
+  });
   $('#btn-buzz').classList.add('hidden');
   box.classList.remove('hidden');
   $('#answer-timer').classList.remove('hidden');
@@ -206,7 +217,7 @@ document.addEventListener('keydown', (e) => {
   if (state.phase === 'listening' && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); buzz(); }
   else if (state.phase === 'answering' && /^[1-4]$/.test(e.key)) {
     const b = document.querySelectorAll('#choices .choice')[+e.key - 1];
-    if (b) b.click();
+    if (b) answer(b.dataset.id);
   } else if (state.phase === 'reveal' && (e.code === 'Space' || e.key === 'Enter') && $('#screen-quiz').classList.contains('active')) {
     e.preventDefault();
     $('#btn-next').click();
