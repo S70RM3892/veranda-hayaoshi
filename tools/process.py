@@ -88,7 +88,9 @@ def make_clip(vid, start):
     AUDIO.mkdir(exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(CLIP),
                     "-i", str(RAW / f"{vid}.mp4"), "-vn",
-                    "-af", f"afade=t=in:d=0.2,afade=t=out:st={CLIP - 1.5}:d=1.5",
+                    # 曲ごとの音量差をそろえる(元動画が小さい曲もある)
+                    "-af", f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:d=0.2,afade=t=out:st={CLIP - 1.5}:d=1.5",
+                    "-ar", "44100",
                     "-ac", "2", "-b:a", "128k", str(AUDIO / f"{vid}.mp3")], check=True)
 
 

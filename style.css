@@ -58,6 +58,7 @@ kbd { background: var(--card); border: 1px solid var(--line); border-bottom-widt
 .stage { position: relative; background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 28px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; min-height: 170px; justify-content: center; }
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; font-size: 80px; font-weight: 800; color: var(--accent); pointer-events: none; }
 .countdown:empty { display: none; }
+.play-fallback { position: absolute; inset: 0; z-index: 2; font: inherit; font-weight: 800; font-size: 22px; color: var(--accent-ink); background: rgba(255,210,63,.95); border: 0; border-radius: calc(var(--radius) - 2px); cursor: pointer; }
 .eq { display: flex; gap: 6px; align-items: flex-end; height: 64px; }
 .eq i { width: 12px; height: 10px; background: var(--green); border-radius: 4px; transition: height .1s; }
 .eq.playing i { animation: eq 0.8s ease-in-out infinite; }

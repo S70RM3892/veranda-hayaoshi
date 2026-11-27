@@ -55,16 +55,16 @@ async function loadSongs() {
 }
 
 // ---------- ゲーム ----------
+const songsReady = loadSongs().catch((e) => console.error(e));
+
 async function startGame() {
   const name = $('#name').value.trim();
   if (name) store.set('name', name);
-  // モバイルの自動再生制限を解除するため、タップ中に一度再生を試みる
-  player.muted = true;
-  player.play().catch(() => {});
-  await loadSongs();
-  player.pause();
-  player.muted = false;
+  if (!state.songs.length) await songsReady;
+  if (!state.songs.length) { alert('曲リストを読み込めませんでした。再読み込みしてください。'); return; }
   state.qs = shuffle(state.songs).slice(0, Math.min(QUESTIONS, state.songs.length));
+  // スマホの自動再生制限を解除するため、タップ中に1問目の音声を無音で一度再生しておく
+  unlockAudio(`audio/${state.qs[0].id}.mp3`);
   state.i = 0;
   state.score = 0;
   state.log = [];
@@ -95,12 +95,46 @@ async function nextQuestion() {
   for (const n of ['3', '2', '1']) { $('#countdown').textContent = n; await sleep(600); }
   $('#countdown').textContent = '';
 
-  try { await player.play(); } catch (e) { console.warn(e); }
+  await startPlayback();
   state.phase = 'listening';
   state.t0 = performance.now();
   $('#btn-buzz').disabled = false;
   $('#eq').classList.add('playing');
   tick();
+}
+
+function unlockAudio(src) {
+  player.src = src;
+  player.muted = true;
+  const p = player.play();
+  const restore = () => { player.pause(); player.muted = false; };
+  if (p) p.then(restore, restore); else restore();
+}
+
+// 再生できるまで待つ。ブラウザに止められたら「タップして再生」を出し、押されるまで待つ
+async function startPlayback() {
+  player.muted = false;
+  try {
+    await player.play();
+    return;
+  } catch (e) {
+    console.warn('play blocked', e);
+  }
+  const btn = $('#btn-play');
+  btn.classList.remove('hidden');
+  await new Promise((resolve) => {
+    btn.onclick = async () => {
+      try {
+        player.currentTime = 0;
+        await player.play();
+        btn.classList.add('hidden');
+        resolve();
+      } catch (e) {
+        console.warn('play failed', e);
+        btn.textContent = '▶ もう一度タップ';
+      }
+    };
+  });
 }
 
 function tick() {
